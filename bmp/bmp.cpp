@@ -6,7 +6,7 @@ namespace bmp {
 
 namespace {
 
-bool WriteU16(std::ostream& output, uint16_t value) {
+bool WriteU16(std::ostream &output, uint16_t value) {
   char b0 = (char)(value & 0xFFu);
   char b1 = (char)((value >> 8u) & 0xFFu);
   output.put(b0);
@@ -14,7 +14,7 @@ bool WriteU16(std::ostream& output, uint16_t value) {
   return output.good();
 }
 
-bool WriteU32(std::ostream& output, uint32_t value) {
+bool WriteU32(std::ostream &output, uint32_t value) {
   char b0 = (char)(value & 0xFFu);
   char b1 = (char)((value >> 8u) & 0xFFu);
   char b2 = (char)((value >> 16u) & 0xFFu);
@@ -26,31 +26,34 @@ bool WriteU32(std::ostream& output, uint32_t value) {
   return output.good();
 }
 
-bool ReadU16(std::istream& input, uint16_t* value) {
+bool ReadU16(std::istream &input, uint16_t *value) {
   int b0 = input.get();
   int b1 = input.get();
-  if (b0 == std::char_traits<char>::eof() || b1 == std::char_traits<char>::eof()) {
+  if (b0 == std::char_traits<char>::eof() ||
+      b1 == std::char_traits<char>::eof()) {
     return false;
   }
   *value = (uint16_t)(((uint16_t)b0) | ((uint16_t)b1 << 8u));
   return true;
 }
 
-bool ReadU32(std::istream& input, uint32_t* value) {
+bool ReadU32(std::istream &input, uint32_t *value) {
   int b0 = input.get();
   int b1 = input.get();
   int b2 = input.get();
   int b3 = input.get();
-  if (b0 == std::char_traits<char>::eof() || b1 == std::char_traits<char>::eof() ||
-      b2 == std::char_traits<char>::eof() || b3 == std::char_traits<char>::eof()) {
+  if (b0 == std::char_traits<char>::eof() ||
+      b1 == std::char_traits<char>::eof() ||
+      b2 == std::char_traits<char>::eof() ||
+      b3 == std::char_traits<char>::eof()) {
     return false;
   }
-  *value = (uint32_t)(((uint32_t)b0) | ((uint32_t)b1 << 8u) | ((uint32_t)b2 << 16u) |
-                      ((uint32_t)b3 << 24u));
+  *value = (uint32_t)(((uint32_t)b0) | ((uint32_t)b1 << 8u) |
+                      ((uint32_t)b2 << 16u) | ((uint32_t)b3 << 24u));
   return true;
 }
 
-bool ReadI32(std::istream& input, int32_t* value) {
+bool ReadI32(std::istream &input, int32_t *value) {
   uint32_t raw = 0;
   if (!ReadU32(input, &raw)) {
     return false;
@@ -59,14 +62,14 @@ bool ReadI32(std::istream& input, int32_t* value) {
   return true;
 }
 
-}
+} // namespace
 
 Bmp::Bmp() : width_(0), height_(0), pixels_() {}
 
-Bmp::Bmp(int32_t width, int32_t height, const std::vector<Color>& pixels)
+Bmp::Bmp(int32_t width, int32_t height, const std::vector<Color> &pixels)
     : width_(width), height_(height), pixels_(pixels) {}
 
-bool Bmp::Read(std::istream& input) {
+bool Bmp::Read(std::istream &input) {
   width_ = 0;
   height_ = 0;
   pixels_.clear();
@@ -101,15 +104,16 @@ bool Bmp::Read(std::istream& input) {
   uint32_t colors_used = 0;
   uint32_t colors_important = 0;
 
-  if (!ReadI32(input, &width) || !ReadI32(input, &height) || !ReadU16(input, &planes) ||
-      !ReadU16(input, &bits_per_pixel) || !ReadU32(input, &compression) ||
-      !ReadU32(input, &image_size) || !ReadU32(input, &x_ppm) || !ReadU32(input, &y_ppm) ||
+  if (!ReadI32(input, &width) || !ReadI32(input, &height) ||
+      !ReadU16(input, &planes) || !ReadU16(input, &bits_per_pixel) ||
+      !ReadU32(input, &compression) || !ReadU32(input, &image_size) ||
+      !ReadU32(input, &x_ppm) || !ReadU32(input, &y_ppm) ||
       !ReadU32(input, &colors_used) || !ReadU32(input, &colors_important)) {
     return false;
   }
 
-  if (planes != 1u || bits_per_pixel != 24u || compression != 0u || width <= 0 ||
-      height == 0) {
+  if (planes != 1u || bits_per_pixel != 24u || compression != 0u ||
+      width <= 0 || height == 0) {
     return false;
   }
 
@@ -123,7 +127,8 @@ bool Bmp::Read(std::istream& input) {
   uint32_t row_pixels_size = width_u32 * 3u;
   uint32_t row_padding = (4u - (row_pixels_size % 4u)) % 4u;
   uint32_t row_size = row_pixels_size + row_padding;
-  if (rows_u32 != 0u && row_size > std::numeric_limits<uint32_t>::max() / rows_u32) {
+  if (rows_u32 != 0u &&
+      row_size > std::numeric_limits<uint32_t>::max() / rows_u32) {
     return false;
   }
   uint32_t total_size = row_size * rows_u32;
@@ -148,7 +153,8 @@ bool Bmp::Read(std::istream& input) {
       int b = input.get();
       int g = input.get();
       int r = input.get();
-      if (b == std::char_traits<char>::eof() || g == std::char_traits<char>::eof() ||
+      if (b == std::char_traits<char>::eof() ||
+          g == std::char_traits<char>::eof() ||
           r == std::char_traits<char>::eof()) {
         return false;
       }
@@ -171,12 +177,12 @@ bool Bmp::Read(std::istream& input) {
   return true;
 }
 
-bool Bmp::Write(std::ostream& output) const {
+bool Bmp::Write(std::ostream &output) const {
   return Write(output, width_, height_, pixels_);
 }
 
-bool Bmp::Write(std::ostream& output, int32_t width, int32_t height,
-                const std::vector<Color>& pixels) {
+bool Bmp::Write(std::ostream &output, int32_t width, int32_t height,
+                const std::vector<Color> &pixels) {
   if (width <= 0 || height <= 0) {
     return false;
   }
@@ -195,26 +201,29 @@ bool Bmp::Write(std::ostream& output, int32_t width, int32_t height,
   uint32_t row_pixels_size = width_u32 * 3u;
   uint32_t row_padding = (4u - (row_pixels_size % 4u)) % 4u;
   uint32_t row_size = row_pixels_size + row_padding;
-  if (height_u32 != 0u && row_size > std::numeric_limits<uint32_t>::max() / height_u32) {
+  if (height_u32 != 0u &&
+      row_size > std::numeric_limits<uint32_t>::max() / height_u32) {
     return false;
   }
 
   uint32_t image_size = row_size * height_u32;
   uint32_t file_size = 14u + 40u + image_size;
 
-  if (!WriteU16(output, 0x4D42u) || !WriteU32(output, file_size) || !WriteU16(output, 0u) ||
-      !WriteU16(output, 0u) || !WriteU32(output, 54u) || !WriteU32(output, 40u) ||
+  if (!WriteU16(output, 0x4D42u) || !WriteU32(output, file_size) ||
+      !WriteU16(output, 0u) || !WriteU16(output, 0u) ||
+      !WriteU32(output, 54u) || !WriteU32(output, 40u) ||
       !WriteU32(output, width_u32) || !WriteU32(output, height_u32) ||
-      !WriteU16(output, 1u) || !WriteU16(output, 24u) || !WriteU32(output, 0u) ||
-      !WriteU32(output, image_size) || !WriteU32(output, 0u) || !WriteU32(output, 0u) ||
-      !WriteU32(output, 0u) || !WriteU32(output, 0u)) {
+      !WriteU16(output, 1u) || !WriteU16(output, 24u) ||
+      !WriteU32(output, 0u) || !WriteU32(output, image_size) ||
+      !WriteU32(output, 0u) || !WriteU32(output, 0u) || !WriteU32(output, 0u) ||
+      !WriteU32(output, 0u)) {
     return false;
   }
 
   for (int32_t y = height - 1; y >= 0; --y) {
     for (int32_t x = 0; x < width; ++x) {
       size_t index = (size_t)y * (size_t)width + (size_t)x;
-      const Color& color = pixels[index];
+      const Color &color = pixels[index];
       output.put((char)color.b);
       output.put((char)color.g);
       output.put((char)color.r);
@@ -237,6 +246,6 @@ int32_t Bmp::Width() const { return width_; }
 
 int32_t Bmp::Height() const { return height_; }
 
-const std::vector<Color>& Bmp::Pixels() const { return pixels_; }
+const std::vector<Color> &Bmp::Pixels() const { return pixels_; }
 
-}
+} // namespace bmp
