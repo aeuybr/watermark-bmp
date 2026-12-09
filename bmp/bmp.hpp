@@ -34,4 +34,4 @@ private:
   std::vector<Color> pixels_;
 };
 
-}
+} // namespace bmp
