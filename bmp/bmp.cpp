@@ -89,7 +89,7 @@ bool Bmp::Read(std::istream &input) {
   }
 
   uint32_t dib_size = 0;
-  if (!ReadU32(input, &dib_size) || dib_size < 40u) {
+  if (!ReadU32(input, &dib_size) || dib_size != 40u) {
     return false;
   }
 
@@ -113,7 +113,8 @@ bool Bmp::Read(std::istream &input) {
   }
 
   if (planes != 1u || bits_per_pixel != 24u || compression != 0u ||
-      width <= 0 || height == 0) {
+      width <= 0 || height == 0 ||
+      height == std::numeric_limits<int32_t>::min()) {
     return false;
   }
 
@@ -132,6 +133,22 @@ bool Bmp::Read(std::istream &input) {
     return false;
   }
   uint32_t total_size = row_size * rows_u32;
+
+  if (image_size != 0u && image_size != total_size) {
+    return false;
+  }
+  const auto pixel_start = input.tellg();
+  input.seekg(0, std::ios::end);
+  const auto file_end = input.tellg();
+  if (!input || file_end < pixel_start ||
+      static_cast<uint64_t>(file_end - pixel_start) + 54u <
+          static_cast<uint64_t>(data_offset) + total_size) {
+    return false;
+  }
+  input.seekg(pixel_start);
+  if (!input) {
+    return false;
+  }
 
   uint32_t header_size = 14u + dib_size;
   if (data_offset < header_size) {
@@ -207,6 +224,9 @@ bool Bmp::Write(std::ostream &output, int32_t width, int32_t height,
   }
 
   uint32_t image_size = row_size * height_u32;
+  if (image_size > std::numeric_limits<uint32_t>::max() - 54u) {
+    return false;
+  }
   uint32_t file_size = 14u + 40u + image_size;
 
   if (!WriteU16(output, 0x4D42u) || !WriteU32(output, file_size) ||
