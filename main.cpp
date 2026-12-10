@@ -1,5 +1,6 @@
 #include "watermark.hpp"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -24,12 +25,22 @@ bmp::Bmp LoadImage(const char *filename, const char *description) {
 } // namespace
 
 int main(int argc, char **argv) {
+  if (argc == 2 && std::string(argv[1]) == "--help") {
+    std::cout << "Использование: watermarkbmp <original.bmp> <watermark.bmp> <result.bmp>\n";
+    return 0;
+  }
   if (argc != 4) {
     std::cerr << "Использование: watermarkbmp <original.bmp> <watermark.bmp> <result.bmp>\n";
     return 1;
   }
 
   try {
+    for (int i = 1; i <= 2; ++i) {
+      std::error_code error;
+      if (std::filesystem::equivalent(argv[i], argv[3], error)) {
+        throw std::runtime_error("Файл результата должен отличаться от входных файлов");
+      }
+    }
     std::cout << "Загрузка исходного изображения...\n";
     const bmp::Bmp base = LoadImage(argv[1], "исходное изображение");
     std::cout << "Загрузка водяного знака...\n";
